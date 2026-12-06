@@ -68,19 +68,7 @@
     if (['save', 'partial', 'complete', 'reopen'].indexOf(String(action)) < 0) throw Error('저장 동작이 올바르지 않습니다.');
     var d = sanitizeDraft(b.draft || (prev && prev.draft) || {});
     if (action === 'partial' && !validMinutes(d.minutes, 1440)) throw Error('실제 소요 시간을 1~1440분으로 기록해 주세요.');
-    if (action === 'complete') {
-      if (b.confirmation !== pad(id) + '회차 완료') throw Error('직접 완료 확인이 필요합니다.');
-      if (d.criteria.length !== criteriaCount || !d.criteria.every(Boolean)) throw Error('완료 기준을 모두 확인해 주세요.');
-      if (!validMinutes(d.minutes, 1440)) throw Error('실제 소요 시간을 1~1440분으로 기록해 주세요.');
-      if (id >= 41) {
-        if (d.evalChecks.length !== 6 || !d.evalChecks.every(Boolean) || !d.independent || !d.evalSource || !validMinutes(d.evalMinutes, 30))
-          throw Error('자료 없이 30분 이내에 여섯 과제를 재현하고 평가 기록을 남겨 주세요.');
-        if (Number(d.minutes) < Number(d.evalMinutes)) throw Error('전체 실습 시간은 평가 시간 이상이어야 합니다.');
-        var p41 = s.records[41] && s.records[41].proof;
-        if (id === 42 && (!p41 || d.evalSource === p41.evalSource)) throw Error('41회차와 다른 소스로 재현해 주세요.');
-      }
-    }
-    if (action === 'reopen' && b.confirmation !== pad(id) + '회차 다시 연습') throw Error('완료 취소 확인이 필요합니다.');
+    /* 완료·완료 취소는 한 번의 클릭으로 바로 반영됩니다. 기준 체크·시간 입력·확인 문구는 더 이상 필수가 아닙니다. */
     var wasComplete = !!(prev && prev.status === 'complete');
     var complete = action === 'complete' || (wasComplete && action !== 'reopen');
     var entry = { status: complete ? 'complete' : 'partial', draft: d, updatedAt: now };

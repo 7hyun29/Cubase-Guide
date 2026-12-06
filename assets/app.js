@@ -153,10 +153,6 @@
     return '<div class="daw-art" aria-hidden="true"><div class="daw-top"><span></span><span></span><span></span><b>' + pad(ui.id) + ' · PROJECT</b><i>120.000</i></div><div class="daw-lanes">' + lanes + '<div class="playhead"></div></div></div>';
   }
 
-  function completionReady(L) {
-    return L.criteria.every(function (c, i) { return draft.criteria[i]; }) && Number(draft.minutes) > 0;
-  }
-
   function vLesson() {
     var id = ui.id, L = B.lessons[id - 1], cur = St.frontier(S), done = isDone(id), week = Math.floor((id - 1) / 7), video = L.video ? B.videos[L.video] : null, count = doneCount();
     var newKeys = B.shortcuts.filter(function (k) { return k.first === id; });
@@ -199,7 +195,7 @@
     h += '<section class="panel recall"><div class="ptitle"><span class="sq">' + I('layers', 18) + '</span><h3>자료 없이 한 번 더</h3></div><p>' + plain(L.reproduce) + '</p><p class="mini">같은 기능을 다른 소스에 적용합니다. 자료를 본 동작과 독립적으로 실행한 동작을 구분해 작업 메모에 짧게 남기세요.</p></section>';
     /* 평가 */
     if (id >= 41) {
-      h += '<section class="panel eval"><div class="ptitle">' + I('shield', 20) + '<h3>기초 평가 · ' + (id === 41 ? '첫 번째' : '두 번째') + ' 재현</h3></div><p>새 프로젝트부터 재열기까지, 자료 없이 30분 이내. 두 회차의 결과는 각각 보관됩니다.</p>' +
+      h += '<section class="panel eval"><div class="ptitle">' + I('shield', 20) + '<h3>기초 평가 · ' + (id === 41 ? '첫 번째' : '두 번째') + ' 재현</h3><span class="count">참고용</span></div><p>새 프로젝트부터 재열기까지, 자료 없이 30분 이내로 해보세요. 완료 버튼을 막지는 않는 개인 기록용 체크리스트입니다.</p>' +
         B.evaluation.map(function (e, i) { return tick(!!draft.evalChecks[i], esc(e), 'data-act="tick" data-f="evalChecks" data-i="' + i + '" data-n="6"'); }).join('') +
         '<div class="form-row"><label>평가에만 쓴 시간(분)<input type="number" min="1" max="30" data-field="evalMinutes" value="' + esc(draft.evalMinutes) + '"></label><label>이번에 사용한 소스 이름<input data-field="evalSource" value="' + esc(draft.evalSource) + '" placeholder="WAV·MIDI 구절을 구분할 이름"></label></div>' +
         tick(draft.independent, '영상과 설명을 보지 않고 직접 재현했어요.', 'data-act="indep"') + '</section>';
@@ -215,9 +211,9 @@
 
     /* 오른쪽 열 */
     h += '<aside class="col side-col"><section class="panel"><div class="ptitle">' + I('clock', 18) + '<h3>오늘의 페이스</h3></div><div class="seg wide"><button data-act="mode" data-v="60" class="' + (mode === 60 ? 'on' : '') + '">60분 <small>기본</small></button><button data-act="mode" data-v="30" class="' + (mode === 30 ? 'on' : '') + '">30분 <small>짧은 날</small></button></div><div class="time-bars">' + B.plans[mode].map(function (n, i) { return '<i class="tb-' + i + '" style="flex:' + n + '"></i>'; }).join('') + '</div><div class="plan">' + LABELS.map(function (l, i) { return '<div><span><i class="tb-' + i + '"></i>' + l + '</span><b>' + B.plans[mode][i] + '<small>분</small></b></div>'; }).join('') + '</div>' + (id >= 41 ? '<p class="micro">평가 회차는 실습·재현 시간을 묶어 평가에 최대 30분을 배정해도 됩니다.</p>' : '') + '<p class="plan-foot">시간은 계획일 뿐, 완료의 기준은 직접 해 본 결과입니다.</p></section>';
-    h += '<section class="panel"><div class="ptitle">' + I('check-circle', 18) + '<h3>완료 기준</h3></div>' + L.criteria.map(function (c, i) { return tick(!!draft.criteria[i], plain(c), 'data-act="tick" data-f="criteria" data-i="' + i + '" data-n="' + L.criteria.length + '"'); }).join('') + '<div class="deliver"><span>남길 결과물</span><p>' + plain(L.result) + '</p></div>';
-    if (done) h += '<div class="done-badge">' + I('check-circle', 17) + '직접 완료한 회차</div>' + (id < 42 ? '<a class="btn primary wide" href="#/lesson/' + (id + 1) + '">다음 회차 열기' + I('arrow-right', 16) + '</a>' : '<a class="btn primary wide" href="#/tracks">심화 트랙으로' + I('arrow-right', 16) + '</a>') + '<button class="btn text wide" data-act="ask" data-v="reopen">완료 취소 · 다시 연습</button>';
-    else h += '<button class="btn primary wide" id="complete-btn" data-act="ask" data-v="complete"' + (completionReady(L) ? '' : ' disabled') + '>이번 회차 완료' + I('check', 16) + '</button><p class="micro center">기준을 확인하고 실제 시간을 입력한 뒤 직접 완료를 선언해 주세요.</p>';
+    h += '<section class="panel"><div class="ptitle">' + I('check-circle', 18) + '<h3>완료 기준</h3><span class="count">참고용</span></div><p class="hint">체크하지 않아도 아래 버튼으로 바로 완료할 수 있어요.</p>' + L.criteria.map(function (c, i) { return tick(!!draft.criteria[i], plain(c), 'data-act="tick" data-f="criteria" data-i="' + i + '" data-n="' + L.criteria.length + '"'); }).join('') + '<div class="deliver"><span>남길 결과물</span><p>' + plain(L.result) + '</p></div>';
+    if (done) h += '<div class="done-badge">' + I('check-circle', 17) + '직접 완료한 회차</div>' + (id < 42 ? '<a class="btn primary wide" href="#/lesson/' + (id + 1) + '">다음 회차 열기' + I('arrow-right', 16) + '</a>' : '<a class="btn primary wide" href="#/tracks">심화 트랙으로' + I('arrow-right', 16) + '</a>') + '<button class="btn text wide" data-act="reopen-now">완료 취소 · 다시 연습</button>';
+    else h += '<button class="btn primary wide" id="complete-btn" data-act="complete-now">이번 회차 완료' + I('check', 16) + '</button><p class="micro center">클릭하면 바로 완료로 기록되고 다음 회차가 열립니다.</p>';
     h += '<div class="lock-note">' + I('lock', 14) + '<span>완료 확인 전에는 다음 회차가 열리지 않아요.</span></div></section>';
     h += '<div class="basis"><b>진행 근거</b><p>' + (count === 0 ? '아직 완료를 기록한 회차가 없습니다. 01회차부터 직접 확인하며 시작하세요.' : '이 브라우저에서 직접 확인한 완료 ' + count + '회차를 반영했습니다.') + '</p><p>기록은 사용자 보고이며 Cubase 파일을 자동 검사한 결과가 아닙니다. 다른 기기에서 이어가려면 학습 기록에서 JSON으로 내보내고 가져오세요.</p></div></aside></div>';
     return h;
@@ -385,8 +381,7 @@
   function dialog() {
     var d = ui.dialog; if (!d) return '';
     var id = ui.id, cur = Math.min(St.frontier(S), 42), h = '<div class="backdrop" data-act="close"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="dlg-title"><button class="icon-btn modal-x" data-act="close" aria-label="닫기">' + I('x', 18) + '</button>';
-    if (d === 'locked') h += '<div class="modal-ic">' + I('lock', 26) + '</div><h2 id="dlg-title">한 회차씩 이어가요.</h2><p>' + pad(cur) + '회차를 직접 완료했다고 확인한 뒤 다음 회차가 열립니다. 날짜나 체크 개수만으로 넘어가지 않아요.</p><button class="btn primary wide" data-act="close">현재 회차 계속하기</button>';
-    else if (d === 'complete' || d === 'reopen') h += '<div class="modal-ic">' + I('check-circle', 27) + '</div><h2 id="dlg-title">' + pad(id) + '회차 ' + (d === 'complete' ? '완료를 기록할까요?' : '다시 연습할까요?') + '</h2><p>' + (d === 'complete' ? '완료 기준을 직접 확인한 사용자 보고로 기록됩니다. 다음 회차는 자동으로 시작하지 않습니다.' : '기존 실습 이력은 보관하며 이 회차를 다시 연습 상태로 바꿉니다. 이후의 새 회차는 이 회차를 다시 완료할 때까지 잠깁니다.') + '</p>' + tick(ui.confirmed, d === 'complete' ? '이 회차의 과제를 직접 완료했어요.' : '완료를 취소하고 다시 연습하겠어요.', 'data-act="confirm"') + '<button class="btn primary wide" data-act="do-' + d + '"' + (ui.confirmed ? '' : ' disabled') + '>' + (d === 'complete' ? '완료 확인 · 기록 저장' : '완료 취소 확인') + '</button>';
+    if (d === 'locked') h += '<div class="modal-ic">' + I('lock', 26) + '</div><h2 id="dlg-title">한 회차씩 이어가요.</h2><p>' + pad(cur) + '회차를 완료로 표시한 뒤 다음 회차가 열립니다. 날짜나 체크 개수만으로 넘어가지 않아요.</p><button class="btn primary wide" data-act="close">현재 회차 계속하기</button>';
     else if (d === 'reset') h += '<div class="modal-ic warn">' + I('alert', 26) + '</div><h2 id="dlg-title">모든 기록을 초기화할까요?</h2><p>회차 완료, 메모, 단축키 기록, 심화 체크포인트가 이 브라우저에서 모두 지워집니다. 되돌릴 수 없으니 먼저 내보내기로 백업하세요.</p>' + tick(ui.confirmed, '백업을 확인했고 모두 지우겠어요.', 'data-act="confirm"') + '<button class="btn primary wide danger-bg" data-act="do-reset"' + (ui.confirmed ? '' : ' disabled') + '>초기화</button>';
     else if (d === 'import') { var p = ui.pending, n = 0; for (var i = 1; i <= 42; i++) if (p.records[i] && p.records[i].status === 'complete') n++; h += '<div class="modal-ic">' + I('upload', 26) + '</div><h2 id="dlg-title">이 기록으로 바꿀까요?</h2><p>가져온 파일: 완료 ' + n + '회차 · 실습 기록 ' + p.logs.length + '개 · 심화 체크 ' + Object.keys(p.tracks).length + '개. 현재 브라우저의 기록(완료 ' + doneCount() + '회차)은 가져온 내용으로 대체됩니다.</p>' + tick(ui.confirmed, '현재 기록을 대체하겠어요.', 'data-act="confirm"') + '<button class="btn primary wide" data-act="do-import"' + (ui.confirmed ? '' : ' disabled') + '>가져오기</button>'; }
     return h + '</div></div>';
@@ -416,13 +411,14 @@
     },
     ask: function (el) { flushDraft(); ui.dialog = el.dataset.v; ui.confirmed = false; render(); },
     close: function () { ui.dialog = null; ui.pending = null; render(); },
-    'do-complete': function () {
-      var L = B.lessons[ui.id - 1];
-      if (commit({ action: 'complete', lesson: ui.id, draft: draft, confirmation: pad(ui.id) + '회차 완료' }, L.criteria.length)) { ui.dialog = null; loadDraft(ui.id); toast('완료를 기록했어요. 다음 회차는 준비되었을 때 직접 열어 주세요.'); }
+    'complete-now': function () {
+      flushDraft();
+      if (commit({ action: 'complete', lesson: ui.id, draft: draft })) { loadDraft(ui.id); toast('완료로 기록했어요.'); }
       render();
     },
-    'do-reopen': function () {
-      if (commit({ action: 'reopen', lesson: ui.id, draft: draft, confirmation: pad(ui.id) + '회차 다시 연습' })) { ui.dialog = null; loadDraft(ui.id); toast('다시 연습 상태로 바꿨어요.'); }
+    'reopen-now': function () {
+      flushDraft();
+      if (commit({ action: 'reopen', lesson: ui.id, draft: draft })) { loadDraft(ui.id); toast('다시 연습 상태로 바꿨어요.'); }
       render();
     },
     'do-reset': function () { clearTimeout(saveTimer); saveTimer = null; S = St.initial(); St.persist(S); ui.dialog = null; ui.id = 1; loadDraft(1); toast('모든 기록을 초기화했어요.'); go('#/lesson/1'); },
@@ -464,10 +460,8 @@
   }
   function onInput(e) {
     var el = e.target, d = el.dataset || {};
-    if (d.field && draft) {
-      draft[d.field] = el.value; queueDraft();
-      if (d.field === 'minutes') { var b = document.getElementById('complete-btn'); if (b) b.disabled = !completionReady(B.lessons[ui.id - 1]); }
-    } else if (d.pfield && draft) { draft.plugin[d.pfield] = el.value; queueDraft(); }
+    if (d.field && draft) { draft[d.field] = el.value; queueDraft(); }
+    else if (d.pfield && draft) { draft.plugin[d.pfield] = el.value; queueDraft(); }
     else if (d.keybind) {
       clearTimeout(keyTimer); var name = d.keybind, val = el.value;
       keyTimer = setTimeout(function () { var v = S.keys[name] || { recall: false }; commit({ action: 'keys', command: name, binding: val, recall: v.recall }); }, 400);
