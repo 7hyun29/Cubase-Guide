@@ -52,8 +52,7 @@ test('심화 트랙 3종의 구조와 아이콘·회차 참조가 올바르다',
   assert.ok(CG.tracks[1].routes.yes.steps.length && CG.tracks[1].routes.no.steps.length);
 });
 
-const full = (len) => Array(len).fill(true);
-const done = (s, id, extra = {}) => St.mutate(s, { action: 'complete', lesson: id, confirmation: St.pad(id) + '회차 완료', draft: { criteria: full(3), minutes: '40', ...extra } }, 3);
+const done = (s, id, extra = {}) => St.mutate(s, { action: 'complete', lesson: id, draft: { ...extra } });
 
 test('앞 회차를 완료해야 다음 회차가 열린다', () => {
   let s = St.initial();
@@ -66,12 +65,12 @@ test('앞 회차를 완료해야 다음 회차가 열린다', () => {
   assert.equal(s.records[2].status, 'partial'); assert.equal(St.frontier(s), 2);
 });
 
-test('완료에는 확인 문구·기준 전체·실제 시간이 필요하다', () => {
+test('완료는 클릭 한 번으로 기록된다 (기준·시간·확인 문구 불필요)', () => {
   const s = St.initial();
-  assert.throws(() => St.mutate(s, { action: 'complete', lesson: 1, draft: { criteria: full(3), minutes: '30' } }, 3), /완료 확인/);
-  assert.throws(() => St.mutate(s, { action: 'complete', lesson: 1, confirmation: '01회차 완료', draft: { criteria: [true, true, false], minutes: '30' } }, 3), /완료 기준/);
-  assert.throws(() => St.mutate(s, { action: 'complete', lesson: 1, confirmation: '01회차 완료', draft: { criteria: full(3), minutes: '' } }, 3), /소요 시간/);
-  assert.equal(s.revision, 0, '실패한 변경은 원본을 건드리지 않는다');
+  const next = St.mutate(s, { action: 'complete', lesson: 1, draft: {} });
+  assert.equal(next.records[1].status, 'complete');
+  assert.equal(next.logs.at(-1).kind, 'complete');
+  assert.equal(s.revision, 0, '원본은 바뀌지 않는다');
 });
 
 test('일부 완료·복습·완료 취소가 기록되고 잠금이 다시 걸린다', () => {
@@ -80,25 +79,18 @@ test('일부 완료·복습·완료 취소가 기록되고 잠금이 다시 걸�
   s = St.mutate(s, { action: 'partial', lesson: 1, draft: { minutes: '15', note: 'a' } });
   assert.equal(s.records[1].draft.minutes, ''); assert.equal(s.logs[0].minutes, 15);
   s = done(done(s, 1), 2);
-  s = St.mutate(s, { action: 'partial', lesson: 1, draft: { minutes: '10', criteria: full(3) } });
+  s = St.mutate(s, { action: 'partial', lesson: 1, draft: { minutes: '10' } });
   assert.equal(s.logs.at(-1).kind, 'review'); assert.equal(s.records[1].status, 'complete');
-  assert.throws(() => St.mutate(s, { action: 'reopen', lesson: 1 }), /취소 확인/);
-  s = St.mutate(s, { action: 'reopen', lesson: 1, confirmation: '01회차 다시 연습' });
+  s = St.mutate(s, { action: 'reopen', lesson: 1 });
   assert.equal(St.frontier(s), 1); assert.equal(s.records[2].status, 'complete');
   assert.throws(() => St.mutate(s, { action: 'save', lesson: 3, draft: {} }), /앞 회차/);
 });
 
-test('41·42회차 평가는 독립 재현과 서로 다른 소스를 요구한다', () => {
+test('41·42회차도 같은 한 번의 클릭으로 완료되고, 서로 다른 평가 소스를 요구하지 않는다', () => {
   let s = St.initial();
-  for (let i = 1; i <= 40; i++) s = done(s, i);
-  assert.throws(() => done(s, 41), /여섯 과제/);
-  const ev = { evalChecks: full(6), independent: true, evalMinutes: '25', evalSource: 'A.wav' };
-  assert.throws(() => done(s, 41, { ...ev, evalMinutes: '31' }), /여섯 과제/);
-  assert.throws(() => done(s, 41, { ...ev, minutes: '20' }), /평가 시간 이상/);
-  s = done(s, 41, ev);
-  assert.throws(() => done(s, 42, ev), /다른 소스/);
-  s = done(s, 42, { ...ev, evalSource: 'B.mid' });
+  for (let i = 1; i <= 42; i++) s = done(s, i);
   assert.equal(St.frontier(s), 43);
+  assert.equal(s.records[41].status, 'complete'); assert.equal(s.records[42].status, 'complete');
 });
 
 test('단축키 기록·심화 체크·설정이 저장된다', () => {
