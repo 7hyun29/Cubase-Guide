@@ -604,6 +604,20 @@
     { name: 'Audio Performance', key: 'F12', scope: 'CPU·디스크 부하 창. 버퍼와 ASIO-Guard를 조정할 때 띄워 둡니다.', tag: '심화' },
     { name: 'Auto Punch In', key: 'I', scope: 'Project 창 활성. 왼쪽 로케이터(펀치 인 지점)에서 자동 녹음 시작.', tag: 'Track 3' },
     { name: 'Auto Punch Out', key: 'O', scope: 'Project 창 활성. 오른쪽 로케이터(펀치 아웃 지점)에서 자동 녹음 종료.', tag: 'Track 3' },
-    { name: 'Disable / Enable Track', key: '직접 배정', scope: '기본 배정 없음. Edit > Key Commands에서 "Disable" 검색 후 지정.', tag: 'Track 1' }
+    { name: 'Disable / Enable Track', key: '직접 배정', scope: '기본 배정 없음. Edit > Key Commands에서 "Disable" 검색 후 지정.', tag: 'Track 1' },
+    /* Transport 기본 묶음. 큐베이스는 우측 숫자 키패드(Numpad)를 중심으로 설계되어 있어 텐키리스 키보드·노트북은 Edit > Key Commands의 Transport 폴더에서 직접 배정을 권장합니다. */
+    { name: 'Start/Stop', key: 'Space', scope: '재생과 정지를 토글합니다. Project 창에 포커스가 있고 텍스트 입력·On-Screen Keyboard를 마친 상태여야 합니다.', tag: 'Transport' },
+    { name: 'Start', key: 'Num Enter', scope: '정지 상태에서 재생만 실행합니다. 숫자 키패드의 Enter이며 일반 Enter 키와 다릅니다.', tag: 'Transport' },
+    { name: 'Stop', key: 'Num 0', scope: '재생·녹음을 정지합니다. 두 번 누르면 마지막으로 재생을 시작한 위치로 커서가 돌아갑니다.', tag: 'Transport' },
+    { name: 'Record', key: 'Num *', scope: '녹음 대기(빨간 버튼)된 트랙에 녹음을 시작·정지합니다. 레코드 인에이블을 먼저 켜 두세요.', tag: 'Transport' },
+    { name: 'Metronome On/Off', key: 'C', scope: '클릭 사운드를 켜고 끕니다. Project 창 활성, 텍스트 입력 중이 아닐 때 동작합니다.', tag: 'Transport' },
+    { name: 'Cycle', key: 'Num /', scope: '로케이터 구간을 반복 재생합니다. 숫자 키패드의 나눗셈 키이며 일반 / 키와 다릅니다.', tag: 'Transport' },
+    { name: 'Rewind', key: 'Num -', scope: '1마디 단위로 되감습니다. 누르고 있으면 연속으로 이동합니다.', tag: 'Transport' },
+    { name: 'Forward', key: 'Num Plus', scope: '1마디 단위로 빨리감습니다. 숫자 키패드의 + 키이며 일반 + 키와 다릅니다.', tag: 'Transport' },
+    { name: 'To Left Locator', key: 'Num 1', scope: '왼쪽 로케이터(반복 구간 시작)로 이동합니다.', tag: 'Transport' },
+    { name: 'To Right Locator', key: 'Num 2', scope: '오른쪽 로케이터(반복 구간 끝)로 이동합니다.', tag: 'Transport' },
+    { name: 'Locators to Selection', key: 'P', scope: '이벤트·파트를 선택한 뒤 누르면 그 범위로 양쪽 로케이터가 자동 설정됩니다.', tag: 'Transport' },
+    { name: 'Go to Project Start', key: 'Num .', scope: '프로젝트 맨 처음(1마디 시작점)으로 즉시 이동합니다. 키보드에 따라 , 키에 배정된 경우도 있습니다.', tag: 'Transport' },
+    { name: 'Transport Panel', key: 'F2', scope: '별도의 트랜스포트 패널 창을 열고 닫습니다. 노트북은 Fn 기능키 설정을 확인하세요.', tag: 'Transport' }
   ];
 })(typeof globalThis !== 'undefined' ? globalThis : this);
