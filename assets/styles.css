@@ -4,7 +4,7 @@
   --text: #E6E8EB; --sub: #B4BBC4; --muted: #8A939E; --red: #E60012; --red-soft: rgba(230, 0, 18, .14);
   --ok: #5BC98C; --warm: #E8A33D; --ctx: #6FA8FF; --tc: #E60012;
   --r: 12px; --side: 268px;
-  --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
 }
 * { box-sizing: border-box; }
