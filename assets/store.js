@@ -5,8 +5,10 @@
   var KEY = 'cubase-guide:v1';
   var TOTAL = 42;
 
+  var TRACK_IDS = ['orchestra', 'stream', 'record'];
+
   function initial() {
-    return { records: {}, logs: [], keys: {}, revision: 0, tracks: {}, settings: { os: 'win', loopback: '' } };
+    return { records: {}, logs: [], keys: {}, revision: 0, tracks: {}, settings: { os: 'win', loopback: '' }, tips: [] };
   }
   function blank() {
     return { steps: [], criteria: [], note: '', stuck: '', minutes: '', mode: 60, file: '', plugin: {}, evalChecks: [], evalMinutes: '', evalSource: '', independent: false };
@@ -21,6 +23,21 @@
   function uid() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function validMinutes(v, max) { var n = Number(v); return Number.isFinite(n) && n > 0 && n <= max; }
+
+  /* 제목이 없으면 null을 돌려줍니다. 호출부가 이를 보고 에러를 던집니다. */
+  function sanitizeTip(v) {
+    v = v || {};
+    var title = clean(v.title, 120).trim();
+    if (!title) return null;
+    var lessonId = Number(v.lessonId);
+    return {
+      id: clean(v.id, 40) || uid(),
+      title: title, body: clean(v.body, 4000),
+      lessonId: Number.isInteger(lessonId) && lessonId >= 1 && lessonId <= TOTAL ? lessonId : null,
+      trackId: TRACK_IDS.indexOf(v.trackId) >= 0 ? v.trackId : null,
+      createdAt: clean(v.createdAt, 40) || null, updatedAt: clean(v.updatedAt, 40) || null
+    };
+  }
 
   function sanitizeDraft(v) {
     v = v || {};
@@ -58,6 +75,25 @@
       if (b.key === 'os' && (b.value === 'win' || b.value === 'mac')) next.settings.os = b.value;
       else if (b.key === 'loopback' && (b.value === 'yes' || b.value === 'no' || b.value === '')) next.settings.loopback = b.value;
       else throw Error('설정 값이 올바르지 않습니다.');
+      next.revision++; return next;
+    }
+    next.tips = next.tips || [];
+    if (action === 'tipAdd') {
+      var added = sanitizeTip(b.tip); if (!added) throw Error('제목을 입력해 주세요.');
+      added.createdAt = now; added.updatedAt = now;
+      next.tips.push(added); next.revision++; return next;
+    }
+    if (action === 'tipUpdate') {
+      var tid = clean(b.id, 40), ti = -1;
+      for (var ix = 0; ix < next.tips.length; ix++) if (next.tips[ix].id === tid) { ti = ix; break; }
+      if (ti < 0) throw Error('수정할 꿀팁을 찾을 수 없습니다.');
+      var updated = sanitizeTip(b.tip); if (!updated) throw Error('제목을 입력해 주세요.');
+      updated.id = tid; updated.createdAt = next.tips[ti].createdAt; updated.updatedAt = now;
+      next.tips[ti] = updated; next.revision++; return next;
+    }
+    if (action === 'tipDelete') {
+      var did = clean(b.id, 40);
+      next.tips = next.tips.filter(function (t) { return t.id !== did; });
       next.revision++; return next;
     }
 
@@ -106,6 +142,10 @@
     var st = raw.settings || {};
     s.settings.os = st.os === 'mac' ? 'mac' : 'win';
     s.settings.loopback = st.loopback === 'yes' || st.loopback === 'no' ? st.loopback : '';
+    (Array.isArray(raw.tips) ? raw.tips : []).slice(0, 2000).forEach(function (t) {
+      var fallback = new Date().toISOString(), clean2 = sanitizeTip(t);
+      if (clean2) { clean2.createdAt = clean2.createdAt || clean2.updatedAt || fallback; clean2.updatedAt = clean2.updatedAt || clean2.createdAt; s.tips.push(clean2); }
+    });
     s.revision = Number.isInteger(raw.revision) && raw.revision >= 0 ? raw.revision : 0;
     return s;
   }

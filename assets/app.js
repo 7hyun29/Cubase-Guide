@@ -3,8 +3,8 @@
   'use strict';
   var CG = window.CG, B = CG.base, St = CG.store, I = CG.icon, pad = St.pad;
   var S = St.load();
-  var ui = { view: 'lesson', id: Math.min(St.frontier(S), 42), track: '', step: 0, lib: 'glossary', keys: 'learned', q: '', dialog: null, confirmed: false, open: {}, mobile: false, pending: null };
-  var draft = null, draftId = 0, lastMode = 60, saveTimer = null, toastTimer = null, keyTimer = null;
+  var ui = { view: 'lesson', id: Math.min(St.frontier(S), 42), track: '', step: 0, lib: 'glossary', keys: 'learned', q: '', tipQ: '', tipOpen: false, dialog: null, confirmed: false, open: {}, mobile: false, pending: null };
+  var draft = null, draftId = 0, lastMode = 60, saveTimer = null, toastTimer = null, keyTimer = null, tipDraft = null;
   var $side, $top, $main, $layer, $toast;
 
   /* ── 텍스트 도우미 ── */
@@ -90,7 +90,7 @@
     } else if (p[0] === 'track' && trackOf(p[1])) {
       ui.view = 'track'; ui.track = p[1];
       var n = parseInt(p[2], 10); ui.step = n >= 1 && n <= trackOf(p[1]).steps.length ? n - 1 : 0;
-    } else if (['course', 'tracks', 'keys', 'library', 'history'].indexOf(p[0]) >= 0) {
+    } else if (['course', 'tracks', 'keys', 'library', 'history', 'tips'].indexOf(p[0]) >= 0) {
       ui.view = p[0];
     } else { ui.view = 'lesson'; ui.id = cur; loadDraft(cur); }
     render(); window.scrollTo(0, 0);
@@ -100,9 +100,9 @@
   var NAV = [
     { v: 'lesson', label: '오늘의 실습', icon: 'play' }, { v: 'course', label: '기초 커리큘럼', icon: 'layers' },
     { v: 'tracks', label: '심화 트랙', icon: 'sliders' }, { v: 'keys', label: '단축키 노트', icon: 'keyboard' },
-    { v: 'library', label: '용어 · 자료', icon: 'book' }, { v: 'history', label: '학습 기록', icon: 'history' }
+    { v: 'library', label: '용어 · 자료', icon: 'book' }, { v: 'tips', label: '내 꿀팁', icon: 'sparkles' }, { v: 'history', label: '학습 기록', icon: 'history' }
   ];
-  var TITLES = { lesson: '오늘의 실습', course: '기초 커리큘럼', tracks: '심화 트랙', track: '심화 트랙', keys: '단축키 노트', library: '용어 · 자료', history: '학습 기록' };
+  var TITLES = { lesson: '오늘의 실습', course: '기초 커리큘럼', tracks: '심화 트랙', track: '심화 트랙', keys: '단축키 노트', library: '용어 · 자료', tips: '내 꿀팁', history: '학습 기록' };
   function navHash(v) { return v === 'lesson' ? '#/lesson/' + Math.min(St.frontier(S), 42) : '#/' + v; }
 
   function sidebar() {
@@ -193,6 +193,8 @@
     h += '<section class="panel"><div class="ptitle"><span class="sq warm">' + I('sparkles', 18) + '</span><h3>헷갈리기 쉬운 부분</h3></div>' + L.confusion.map(function (s, i) { return '<p class="confusion"><span>' + pad(i + 1) + '</span>' + plain(s) + '</p>'; }).join('') + det('rec-' + id, '막혔을 때 확인하기', '<p>' + plain(L.recovery) + '</p>') + '</section>';
     /* 재현 */
     h += '<section class="panel recall"><div class="ptitle"><span class="sq">' + I('layers', 18) + '</span><h3>자료 없이 한 번 더</h3></div><p>' + plain(L.reproduce) + '</p><p class="mini">같은 기능을 다른 소스에 적용합니다. 자료를 본 동작과 독립적으로 실행한 동작을 구분해 작업 메모에 짧게 남기세요.</p></section>';
+    /* 내 꿀팁 */
+    h += tipLinkPanel(id, null) + '<div class="btn-row"><button class="btn text" data-act="tipnewfor" data-lesson="' + id + '">' + I('sparkles', 15) + '이 회차에 꿀팁 추가</button></div>';
     /* 평가 */
     if (id >= 41) {
       h += '<section class="panel eval"><div class="ptitle">' + I('shield', 20) + '<h3>기초 평가 · ' + (id === 41 ? '첫 번째' : '두 번째') + ' 재현</h3><span class="count">참고용</span></div><p>새 프로젝트부터 재열기까지, 자료 없이 30분 이내로 해보세요. 완료 버튼을 막지는 않는 개인 기록용 체크리스트입니다.</p>' +
@@ -286,6 +288,8 @@
     /* 신호 흐름 */
     var rows = t.routes ? (S.settings.loopback ? t.routes[S.settings.loopback].flow : t.routes.yes.flow.concat(t.routes.no.flow.slice(0, 1))) : t.flow;
     h += '<section class="panel" style="--tc:' + t.color + '"><div class="ptitle"><span class="sq tc">' + I('radio', 18) + '</span><h3>신호 흐름</h3>' + (t.routes ? '<span class="count">' + (S.settings.loopback ? esc(t.routes[S.settings.loopback].short) + ' 기준' : '장비 미선택 · 두 방식 표시') + '</span>' : '') + '</div>' + flow(rows) + '<div class="legend"><span class="k-src">소스</span><span class="k-hw">하드웨어</span><span class="k-daw">Cubase</span><span class="k-fx">이펙트</span><span class="k-bus">버스 · 라우팅</span><span class="k-out">도착지</span></div></section>';
+    /* 내 꿀팁 */
+    h += tipLinkPanel(null, t.id) + '<div class="btn-row"><button class="btn text" data-act="tipnewfor" data-track="' + t.id + '">' + I('sparkles', 15) + '이 트랙에 꿀팁 추가</button></div>';
     /* FAQ */
     h += '<section class="panel faq" style="--tc:' + t.color + '"><div class="ptitle"><span class="sq warm">' + I('help', 18) + '</span><h3>자주 발생하는 문제 해결 (FAQ)</h3><span class="count">' + t.faq.length + '건</span></div>' + t.faq.map(function (f, i) { return det('faq-' + t.id + '-' + i, '<span class="q">Q</span>' + esc(f.q), '<ol>' + f.a.map(function (a) { return '<li>' + rich(a) + '</li>'; }).join('') + '</ol>'); }).join('') + '</section>';
     h += '<div class="reset-row"><button class="btn text" data-act="treset" data-v="' + st.id.charAt(0) + '">' + I('rotate', 14) + '이 트랙의 체크 초기화</button></div>';
@@ -348,6 +352,48 @@
     return h;
   }
 
+  /* ── 내 꿀팁 ── */
+  function tipForm() {
+    var d = tipDraft;
+    var lessonOpts = '<option value="">연결 안 함</option>' + B.lessons.map(function (l) { return '<option value="' + l.id + '"' + (String(d.lessonId) === String(l.id) ? ' selected' : '') + '>' + pad(l.id) + ' ' + esc(l.title) + '</option>'; }).join('');
+    var trackOpts = '<option value="">연결 안 함</option>' + CG.tracks.map(function (t) { return '<option value="' + t.id + '"' + (d.trackId === t.id ? ' selected' : '') + '>' + esc(t.title) + '</option>'; }).join('');
+    return '<section class="panel tip-form"><div class="ptitle"><span class="sq">' + I('sparkles', 18) + '</span><h3>' + (d.id ? '꿀팁 수정' : '새 꿀팁 추가') + '</h3></div>' +
+      '<label>제목<input data-tipfield="title" value="' + esc(d.title) + '" placeholder="예: 리버브 센드 빠르게 거는 법" maxlength="120"></label>' +
+      '<label>내용<textarea rows="5" data-tipfield="body" placeholder="영상·커뮤니티·매뉴얼에서 가져온 내용을 자유롭게 적어 보세요.">' + esc(d.body) + '</textarea></label>' +
+      '<div class="form-row"><label>연결할 회차 (선택)<select data-tipfield="lessonId">' + lessonOpts + '</select></label><label>연결할 심화 트랙 (선택)<select data-tipfield="trackId">' + trackOpts + '</select></label></div>' +
+      '<div class="btn-row"><button class="btn primary" data-act="tipsave">저장</button><button class="btn text" data-act="tipcancel">취소</button></div></section>';
+  }
+  function tipCard(t) {
+    var meta = [];
+    if (t.lessonId && B.lessons[t.lessonId - 1]) meta.push('<a href="#/lesson/' + t.lessonId + '">' + pad(t.lessonId) + ' ' + esc(B.lessons[t.lessonId - 1].title) + '</a>');
+    var tr = t.trackId && trackOf(t.trackId); if (tr) meta.push('<a href="#/track/' + tr.id + '">' + esc(tr.title) + '</a>');
+    return '<article class="tip-card"><div class="tip-top"><h4>' + esc(t.title) + '</h4><div class="tip-actions"><button class="btn text" data-act="tipedit" data-id="' + esc(t.id) + '">수정</button><button class="btn text danger" data-act="tipdel" data-id="' + esc(t.id) + '">삭제</button></div></div>' +
+      (meta.length ? '<div class="tip-meta">' + meta.join('') + '</div>' : '') + (t.body ? '<p class="tip-body">' + esc(t.body) + '</p>' : '') + '<time>' + fmt(t.updatedAt) + '</time></article>';
+  }
+  function tipsFor(lessonId, trackId) {
+    return S.tips.filter(function (t) { return (lessonId && t.lessonId === lessonId) || (trackId && t.trackId === trackId); });
+  }
+  function tipList(items) {
+    var list = (items || S.tips).slice().sort(function (a, b) { return (b.updatedAt || '').localeCompare(a.updatedAt || ''); });
+    var q = ui.tipQ.trim().toLowerCase();
+    if (q) list = list.filter(function (t) { return (t.title + ' ' + t.body).toLowerCase().indexOf(q) >= 0; });
+    if (!list.length) return '<div class="empty">' + I('sparkles', 30) + '<h3>' + (S.tips.length ? '검색 결과가 없습니다.' : '아직 등록한 꿀팁이 없어요.') + '</h3>' + (S.tips.length ? '' : '<p>다른 곳에서 가져온 정보를 여기에 정리해 보세요.</p>') + '</div>';
+    return '<div class="tip-list">' + list.map(tipCard).join('') + '</div>';
+  }
+  function tipLinkPanel(lessonId, trackId) {
+    var items = tipsFor(lessonId, trackId);
+    if (!items.length) return '';
+    return '<section class="panel tip-mini"><div class="ptitle"><span class="sq">' + I('sparkles', 18) + '</span><h3>내 꿀팁</h3><span class="count">' + items.length + '개</span></div>' + tipList(items) + '</section>';
+  }
+  function vTips() {
+    var h = '';
+    h += ui.tipOpen ? tipForm() : '<div class="btn-row" style="margin-bottom:14px"><button class="btn primary" data-act="tipnew">' + I('sparkles', 16) + '새 꿀팁 추가</button></div>';
+    h += '<section class="panel"><div class="ptitle">' + I('sparkles', 20) + '<h3>내 꿀팁</h3><span class="count">' + S.tips.length + '개</span></div>';
+    if (S.tips.length) h += '<label class="search">' + I('search', 16) + '<input id="tip-q" type="search" placeholder="제목 · 내용 검색" value="' + esc(ui.tipQ) + '" aria-label="꿀팁 검색"></label>';
+    h += '<div id="tip-list-wrap">' + tipList() + '</div></section>';
+    return h;
+  }
+
   /* ── 학습 기록 ── */
   function vHistory() {
     var count = doneCount(), minutes = S.logs.reduce(function (n, l) { return n + l.minutes; }, 0), tt = 0, td = 0;
@@ -369,6 +415,7 @@
       tracks: ['실전 세팅을, 손에 익도록.', '오케스트레이션 · 방송 송출 · 녹음. 메뉴 경로와 수치를 그대로 따라 합니다.'],
       keys: ['손에 익히는 단축키.', '기본 배정과 현재 PC의 배정을 구분하고, 자료 없이 실행했는지 기록하세요.'],
       library: ['막힐 때 펼쳐 보는 자료.', '용어, 믹스 기본기, 설치 콘텐츠를 한곳에 모았습니다.'],
+      tips: ['다른 곳에서 가져온 정보도, 내 방식대로.', '영상·커뮤니티·매뉴얼에서 찾은 꿀팁을 회차·트랙과 연결해 정리하세요.'],
       history: ['쌓아 온 작업의 기록.', '메모와 실제 소요 시간, 직접 확인한 결과를 함께 모았습니다.']
     };
     if (ui.view === 'track') return '';
@@ -384,6 +431,7 @@
     if (d === 'locked') h += '<div class="modal-ic">' + I('lock', 26) + '</div><h2 id="dlg-title">한 회차씩 이어가요.</h2><p>' + pad(cur) + '회차를 완료로 표시한 뒤 다음 회차가 열립니다. 날짜나 체크 개수만으로 넘어가지 않아요.</p><button class="btn primary wide" data-act="close">현재 회차 계속하기</button>';
     else if (d === 'reset') h += '<div class="modal-ic warn">' + I('alert', 26) + '</div><h2 id="dlg-title">모든 기록을 초기화할까요?</h2><p>회차 완료, 메모, 단축키 기록, 심화 체크포인트가 이 브라우저에서 모두 지워집니다. 되돌릴 수 없으니 먼저 내보내기로 백업하세요.</p>' + tick(ui.confirmed, '백업을 확인했고 모두 지우겠어요.', 'data-act="confirm"') + '<button class="btn primary wide danger-bg" data-act="do-reset"' + (ui.confirmed ? '' : ' disabled') + '>초기화</button>';
     else if (d === 'import') { var p = ui.pending, n = 0; for (var i = 1; i <= 42; i++) if (p.records[i] && p.records[i].status === 'complete') n++; h += '<div class="modal-ic">' + I('upload', 26) + '</div><h2 id="dlg-title">이 기록으로 바꿀까요?</h2><p>가져온 파일: 완료 ' + n + '회차 · 실습 기록 ' + p.logs.length + '개 · 심화 체크 ' + Object.keys(p.tracks).length + '개. 현재 브라우저의 기록(완료 ' + doneCount() + '회차)은 가져온 내용으로 대체됩니다.</p>' + tick(ui.confirmed, '현재 기록을 대체하겠어요.', 'data-act="confirm"') + '<button class="btn primary wide" data-act="do-import"' + (ui.confirmed ? '' : ' disabled') + '>가져오기</button>'; }
+    else if (d === 'tipDelete') { var dt = S.tips.filter(function (x) { return x.id === ui.pending; })[0]; h += '<div class="modal-ic warn">' + I('alert', 26) + '</div><h2 id="dlg-title">이 꿀팁을 삭제할까요?</h2><p>' + (dt ? '“' + esc(dt.title) + '” ' : '선택한 꿀팁 ') + '내용이 삭제되며 되돌릴 수 없어요.</p><div class="btn-row"><button class="btn ghost" data-act="close">취소</button><button class="btn primary danger-bg" data-act="do-tipDelete">삭제</button></div>'; }
     return h + '</div></div>';
   }
 
@@ -392,7 +440,7 @@
     var y = window.scrollY;
     document.body.classList.toggle('menu-open', ui.mobile);
     $side.innerHTML = sidebar(); $top.innerHTML = topbar();
-    var V = { lesson: vLesson, course: vCourse, tracks: vTracks, track: vTrack, keys: vKeys, library: vLibrary, history: vHistory };
+    var V = { lesson: vLesson, course: vCourse, tracks: vTracks, track: vTrack, keys: vKeys, library: vLibrary, tips: vTips, history: vHistory };
     $main.innerHTML = heading() + '<div class="view view-' + ui.view + '">' + V[ui.view]() + '</div><footer class="foot"><span>cubase guide · 작은 실습을 꾸준한 작업으로</span><span>Cubase Pro 15 · 비공식 학습 노트 · Cubase는 Steinberg Media Technologies GmbH의 상표입니다</span></footer>';
     $layer.innerHTML = dialog();
     window.scrollTo(0, y);
@@ -424,6 +472,30 @@
     'do-reset': function () { clearTimeout(saveTimer); saveTimer = null; S = St.initial(); St.persist(S); ui.dialog = null; ui.id = 1; loadDraft(1); toast('모든 기록을 초기화했어요.'); go('#/lesson/1'); },
     'do-import': function () { clearTimeout(saveTimer); saveTimer = null; S = ui.pending; St.persist(S); ui.pending = null; ui.dialog = null; toast('기록을 가져왔어요.'); go('#/history'); },
     treset: function (el) { if (commit({ action: 'trackReset', prefix: el.dataset.v })) { toast('이 트랙의 체크를 초기화했어요.'); render(); } },
+    tipnew: function () { tipDraft = { id: null, title: '', body: '', lessonId: '', trackId: '' }; ui.tipOpen = true; render(); window.scrollTo(0, 0); },
+    tipnewfor: function (el) {
+      var lid = Number(el.dataset.lesson) || null, tid = el.dataset.track || null;
+      tipDraft = { id: null, title: '', body: '', lessonId: lid ? String(lid) : '', trackId: tid || '' };
+      ui.tipOpen = true; go('#/tips');
+    },
+    tipedit: function (el) {
+      var t = S.tips.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!t) return;
+      tipDraft = { id: t.id, title: t.title, body: t.body, lessonId: t.lessonId ? String(t.lessonId) : '', trackId: t.trackId || '' };
+      ui.tipOpen = true; go('#/tips');
+    },
+    tipcancel: function () { ui.tipOpen = false; tipDraft = null; render(); },
+    tipsave: function () {
+      if (!tipDraft) return;
+      var title = tipDraft.title.trim();
+      if (!title) { toast('제목을 입력해 주세요.', 'error'); return; }
+      var payload = { title: title, body: tipDraft.body, lessonId: tipDraft.lessonId ? Number(tipDraft.lessonId) : null, trackId: tipDraft.trackId || null };
+      var editing = !!tipDraft.id;
+      var body = editing ? { action: 'tipUpdate', id: tipDraft.id, tip: payload } : { action: 'tipAdd', tip: payload };
+      if (commit(body)) { toast(editing ? '꿀팁을 수정했어요.' : '꿀팁을 추가했어요.'); ui.tipOpen = false; tipDraft = null; }
+      render();
+    },
+    tipdel: function (el) { ui.dialog = 'tipDelete'; ui.pending = el.dataset.id; render(); },
+    'do-tipDelete': function () { if (commit({ action: 'tipDelete', id: ui.pending })) toast('꿀팁을 삭제했어요.'); ui.dialog = null; ui.pending = null; render(); },
     keytab: function (el) { ui.keys = el.dataset.v; render(); },
     libtab: function (el, e) { if (e) e.preventDefault(); ui.lib = el.dataset.v; render(); window.scrollTo(0, 0); },
     export: function () {
@@ -456,16 +528,19 @@
   function onChange(e) {
     var el = e.target;
     if (el.id === 'import-file') return readImport(el);
+    if (el.dataset && el.dataset.tipfield && tipDraft) { tipDraft[el.dataset.tipfield] = el.value; return; }
     var fn = el.dataset && CHG[el.dataset.act]; if (fn) fn(el, e);
   }
   function onInput(e) {
     var el = e.target, d = el.dataset || {};
     if (d.field && draft) { draft[d.field] = el.value; queueDraft(); }
     else if (d.pfield && draft) { draft.plugin[d.pfield] = el.value; queueDraft(); }
+    else if (d.tipfield && tipDraft) { tipDraft[d.tipfield] = el.value; }
     else if (d.keybind) {
       clearTimeout(keyTimer); var name = d.keybind, val = el.value;
       keyTimer = setTimeout(function () { var v = S.keys[name] || { recall: false }; commit({ action: 'keys', command: name, binding: val, recall: v.recall }); }, 400);
     } else if (el.id === 'gloss-q') { ui.q = el.value; var r = document.getElementById('gloss-results'); if (r) r.innerHTML = glossResults(); }
+    else if (el.id === 'tip-q') { ui.tipQ = el.value; var tw = document.getElementById('tip-list-wrap'); if (tw) tw.innerHTML = tipList(); }
   }
   function readImport(input) {
     var file = input.files && input.files[0]; if (!file) return;

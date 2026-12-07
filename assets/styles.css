@@ -368,6 +368,21 @@ textarea:focus, input:focus, select:focus { outline: 0; border-color: var(--red)
 .src-list small { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); }
 .src-links { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
 
+/* 내 꿀팁 */
+.tip-form label { display: block; margin-top: 12px; }
+.tip-form select { display: block; width: 100%; margin-top: 6px; background: #0E1013; border: 1px solid var(--line2); border-radius: 8px; padding: 9px 11px; font-size: 14px; color: var(--text); }
+.tip-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+.tip-mini .tip-list { grid-template-columns: 1fr; }
+.tip-card { background: var(--raise); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.tip-top { display: flex; align-items: flex-start; gap: 8px; } .tip-top h4 { flex: 1; font-size: 15px; line-height: 1.4; }
+.tip-actions { display: flex; gap: 2px; flex: none; }
+.tip-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.tip-meta a { font-size: 12px; color: var(--ctx); background: rgba(70, 140, 220, .12); border-radius: 6px; padding: 3px 8px; }
+.tip-meta a:hover { color: #fff; }
+.tip-body { color: var(--sub); font-size: 13.5px; white-space: pre-wrap; line-height: 1.55; }
+.tip-card time { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+.tip-mini { border-color: rgba(230, 0, 18, .25); }
+
 /* 학습 기록 */
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .stats .panel span { font-size: 12.5px; color: var(--muted); display: block; }
@@ -412,7 +427,7 @@ textarea:focus, input:focus, select:focus { outline: 0; border-color: var(--red)
   .crumb > span, .crumb > .ic, .iface-label { display: none; }
   .heading { flex-direction: column; align-items: flex-start; } .goal { text-align: left; } .heading h1 { font-size: 24px; }
   .strip { flex-wrap: wrap; } .strip .divider, .strip > .ic, .strip > span:last-child { display: none; }
-  .keys-table, .gloss, .plugin-grid, .form-row { grid-template-columns: 1fr; }
+  .keys-table, .gloss, .plugin-grid, .form-row, .tip-list { grid-template-columns: 1fr; }
   .stepper { grid-auto-flow: row; }
   .src-list article, .values.wide div { grid-template-columns: 1fr; gap: 4px; }
   .banner { flex-direction: column; align-items: flex-start; } .video { flex-direction: column; }

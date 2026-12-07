@@ -107,10 +107,33 @@ test('단축키 기록·심화 체크·설정이 저장된다', () => {
   assert.throws(() => St.mutate(s, { action: 'setting', key: 'os', value: 'linux' }));
 });
 
+test('꿀팁을 추가·수정·삭제할 수 있고, 회차·트랙 연결이 검증된다', () => {
+  let s = St.initial();
+  assert.equal(s.tips.length, 0);
+  assert.throws(() => St.mutate(s, { action: 'tipAdd', tip: { title: '  ' } }), /제목/);
+  s = St.mutate(s, { action: 'tipAdd', tip: { title: '센드 꿀팁', body: '내용', lessonId: 3, trackId: 'bogus' } });
+  assert.equal(s.tips.length, 1);
+  const t = s.tips[0];
+  assert.equal(t.title, '센드 꿀팁'); assert.equal(t.lessonId, 3); assert.equal(t.trackId, null, '알 수 없는 트랙 id는 버려진다');
+  assert.ok(t.id && t.createdAt && t.updatedAt);
+  s = St.mutate(s, { action: 'tipAdd', tip: { title: '범위 밖 회차', lessonId: 99 } });
+  assert.equal(s.tips[1].lessonId, null, '1~42 범위를 벗어난 회차는 연결 안 함으로 저장된다');
+  s = St.mutate(s, { action: 'tipUpdate', id: t.id, tip: { title: '수정된 제목', body: '수정 내용', trackId: 'stream' } });
+  assert.equal(s.tips[0].title, '수정된 제목'); assert.equal(s.tips[0].trackId, 'stream'); assert.equal(s.tips[0].createdAt, t.createdAt, '생성 시각은 유지된다');
+  assert.throws(() => St.mutate(s, { action: 'tipUpdate', id: '없는 id', tip: { title: 'x' } }), /찾을 수 없습니다/);
+  s = St.mutate(s, { action: 'tipDelete', id: t.id });
+  assert.equal(s.tips.length, 1); assert.equal(s.tips[0].title, '범위 밖 회차');
+});
+
 test('가져오기는 내용을 정리하고 순서 규칙을 지킨다', () => {
   let s = done(done(St.initial(), 1), 2);
+  s = St.mutate(s, { action: 'tipAdd', tip: { title: '라운드트립 꿀팁', lessonId: 1 } });
   const round = St.normalize(JSON.parse(JSON.stringify(s)));
   assert.equal(St.frontier(round), 3); assert.equal(round.logs.length, 2);
+  assert.equal(round.tips.length, 1); assert.equal(round.tips[0].title, '라운드트립 꿀팁');
+  /* 제목 없는 꿀팁, 문자열이 아닌 값은 가져오기에서 걸러진다 */
+  const tipsImport = St.normalize({ tips: [{ title: '' }, { title: '정상', trackId: 'record' }, 'not-an-object'] });
+  assert.equal(tipsImport.tips.length, 1); assert.equal(tipsImport.tips[0].trackId, 'record');
   /* 이전 Practice Room 내보내기 형식(tracks·settings 없음) */
   const old = St.normalize({ app: 'Cubase Practice Room', records: { 1: s.records[1] }, logs: s.logs, keys: {}, revision: 4 });
   assert.equal(St.frontier(old), 2); assert.deepEqual(old.settings, { os: 'win', loopback: '' });
