@@ -8,7 +8,7 @@
   var TRACK_IDS = ['orchestra', 'stream', 'record'];
 
   function initial() {
-    return { records: {}, logs: [], keys: {}, revision: 0, tracks: {}, settings: { os: 'win', loopback: '' }, tips: [] };
+    return { records: {}, logs: [], keys: {}, revision: 0, tracks: {}, settings: { os: 'win', loopback: '', theme: 'dark' }, tips: [] };
   }
   function blank() {
     return { steps: [], criteria: [], note: '', stuck: '', minutes: '', mode: 60, file: '', plugin: {}, evalChecks: [], evalMinutes: '', evalSource: '', independent: false };
@@ -55,7 +55,7 @@
   function mutate(s, b, criteriaCount, now) {
     now = now || new Date().toISOString();
     var next = clone(s), action = b.action;
-    next.tracks = next.tracks || {}; next.settings = next.settings || { os: 'win', loopback: '' };
+    next.tracks = next.tracks || {}; next.settings = next.settings || { os: 'win', loopback: '', theme: 'dark' };
 
     if (action === 'keys') {
       var k = clean(b.command, 100); if (!k) throw Error('명령을 확인해 주세요.');
@@ -74,6 +74,7 @@
     if (action === 'setting') {
       if (b.key === 'os' && (b.value === 'win' || b.value === 'mac')) next.settings.os = b.value;
       else if (b.key === 'loopback' && (b.value === 'yes' || b.value === 'no' || b.value === '')) next.settings.loopback = b.value;
+      else if (b.key === 'theme' && (b.value === 'dark' || b.value === 'light')) next.settings.theme = b.value;
       else throw Error('설정 값이 올바르지 않습니다.');
       next.revision++; return next;
     }
@@ -142,6 +143,7 @@
     var st = raw.settings || {};
     s.settings.os = st.os === 'mac' ? 'mac' : 'win';
     s.settings.loopback = st.loopback === 'yes' || st.loopback === 'no' ? st.loopback : '';
+    s.settings.theme = st.theme === 'light' ? 'light' : 'dark';
     (Array.isArray(raw.tips) ? raw.tips : []).slice(0, 2000).forEach(function (t) {
       var fallback = new Date().toISOString(), clean2 = sanitizeTip(t);
       if (clean2) { clean2.createdAt = clean2.createdAt || clean2.updatedAt || fallback; clean2.updatedAt = clean2.updatedAt || clean2.createdAt; s.tips.push(clean2); }
