@@ -103,8 +103,13 @@ test('단축키 기록·심화 체크·설정이 저장된다', () => {
   assert.deepEqual(Object.keys(s.tracks), ['o2:3']);
   s = St.mutate(s, { action: 'setting', key: 'os', value: 'mac' });
   s = St.mutate(s, { action: 'setting', key: 'loopback', value: 'no' });
-  assert.deepEqual(s.settings, { os: 'mac', loopback: 'no' });
+  assert.deepEqual(s.settings, { os: 'mac', loopback: 'no', theme: 'dark' });
   assert.throws(() => St.mutate(s, { action: 'setting', key: 'os', value: 'linux' }));
+  s = St.mutate(s, { action: 'setting', key: 'theme', value: 'light' });
+  assert.equal(s.settings.theme, 'light');
+  assert.throws(() => St.mutate(s, { action: 'setting', key: 'theme', value: 'blue' }));
+  assert.equal(St.normalize({ settings: { theme: 'light' } }).settings.theme, 'light');
+  assert.equal(St.normalize({ settings: { theme: 'nope' } }).settings.theme, 'dark', '알 수 없는 테마 값은 다크로 돌아간다');
 });
 
 test('꿀팁을 추가·수정·삭제할 수 있고, 회차·트랙 연결이 검증된다', () => {
@@ -136,7 +141,7 @@ test('가져오기는 내용을 정리하고 순서 규칙을 지킨다', () => 
   assert.equal(tipsImport.tips.length, 1); assert.equal(tipsImport.tips[0].trackId, 'record');
   /* 이전 Practice Room 내보내기 형식(tracks·settings 없음) */
   const old = St.normalize({ app: 'Cubase Practice Room', records: { 1: s.records[1] }, logs: s.logs, keys: {}, revision: 4 });
-  assert.equal(St.frontier(old), 2); assert.deepEqual(old.settings, { os: 'win', loopback: '' });
+  assert.equal(St.frontier(old), 2); assert.deepEqual(old.settings, { os: 'win', loopback: '', theme: 'dark' });
   /* 건너뛴 완료는 일부 완료로 내려간다 */
   const bad = St.normalize({ records: { 5: { status: 'complete', draft: { note: '<b>x</b>' } }, 99: { status: 'complete' } }, logs: [{ lesson: 77 }], tracks: { 'x1:0': true, bad: true } });
   assert.equal(bad.records[5].status, 'partial'); assert.equal(bad.records[99], undefined);

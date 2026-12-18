@@ -10,6 +10,7 @@
   /* ── 텍스트 도우미 ── */
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function mac() { return S.settings.os === 'mac'; }
+  function light() { return S.settings.theme === 'light'; }
   function osText(html) { return mac() ? html.replace(/\bCtrl\b/g, 'Cmd').replace(/\bAlt\b/g, 'Option') : html; }
   function plain(s) { return osText(esc(s)); }
   function keyTokens(key) {
@@ -137,6 +138,7 @@
       '<label class="iface" title="방송 세팅 트랙에서 선택한 장비에 맞는 라우팅이 강조됩니다">' + I('plug', 15) + '<span class="iface-label">내 오디오 인터페이스</span><select data-act="loop" aria-label="내 오디오 인터페이스 선택">' +
       '<option value=""' + (lb === '' ? ' selected' : '') + '>선택 안 함</option><option value="yes"' + (lb === 'yes' ? ' selected' : '') + '>루프백 지원 모델</option><option value="no"' + (lb === 'no' ? ' selected' : '') + '>루프백 미지원 모델</option></select></label>' +
       '<div class="seg os" role="group" aria-label="단축키 표기 운영체제"><button data-act="os" data-v="win" class="' + (!mac() ? 'on' : '') + '" aria-pressed="' + !mac() + '">Windows <small>Ctrl</small></button><button data-act="os" data-v="mac" class="' + (mac() ? 'on' : '') + '" aria-pressed="' + mac() + '">macOS <small>Cmd</small></button></div>' +
+      '<div class="seg theme" role="group" aria-label="화면 테마"><button data-act="theme" data-v="dark" class="' + (!light() ? 'on' : '') + '" aria-pressed="' + !light() + '">다크</button><button data-act="theme" data-v="light" class="' + (light() ? 'on' : '') + '" aria-pressed="' + light() + '">라이트</button></div>' +
       '</div>';
   }
 
@@ -438,6 +440,7 @@
   /* ── 렌더 ── */
   function render() {
     var y = window.scrollY;
+    document.documentElement.setAttribute('data-theme', light() ? 'light' : 'dark');
     document.body.classList.toggle('menu-open', ui.mobile);
     $side.innerHTML = sidebar(); $top.innerHTML = topbar();
     var V = { lesson: vLesson, course: vCourse, tracks: vTracks, track: vTrack, keys: vKeys, library: vLibrary, tips: vTips, history: vHistory };
@@ -450,6 +453,7 @@
   var ACT = {
     menu: function () { ui.mobile = !ui.mobile; render(); },
     os: function (el) { commit({ action: 'setting', key: 'os', value: el.dataset.v }); render(); },
+    theme: function (el) { commit({ action: 'setting', key: 'theme', value: el.dataset.v }); render(); },
     loopset: function (el) { commit({ action: 'setting', key: 'loopback', value: S.settings.loopback === el.dataset.v ? '' : el.dataset.v }); render(); },
     mode: function (el) { draft.mode = el.dataset.v === '30' ? 30 : 60; saveDraft(); render(); },
     partial: function () {

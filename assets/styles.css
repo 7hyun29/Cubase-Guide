@@ -436,3 +436,124 @@ textarea:focus, input:focus, select:focus { outline: 0; border-color: var(--red)
   .seg.os button small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* ============================================================
+   라이트 테마 (MintWhite 디자인 시스템 적용)
+   - 다크 테마가 쓰는 변수를 [data-theme="light"]에서 재정의해
+     대부분의 선택자는 손대지 않아도 자동으로 밝은 색을 따른다.
+   - 변수로 해결 안 되는 하드코딩 색상(흰 글자, 어두운 그라디언트 등)만
+     선택자별로 개별 덮어쓰기 한다.
+   ============================================================ */
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #B7D5AC; --card: #FFFFFF; --raise: #EEF5F0; --raise2: #EEF5F0;
+  --line: #E3EBE6; --line2: #CFDCD4;
+  --text: #1C2A23; --sub: #44564D; --muted: #51625A;
+  --red: #1F9D6B; --red-soft: rgba(31, 157, 107, .14);
+  --ok: #1F9D6B; --warm: #C24F2B; --ctx: #1F63B0;
+  --r: 14px;
+  --acc-ink: #157A52; --alert: #D4493B;
+  --chrome: rgba(252, 255, 251, .94); --chrome-line: rgba(20, 60, 40, .14);
+  --font-num: "Poiret One", var(--font);
+}
+
+/* 포커스 링 */
+[data-theme="light"] :focus-visible { outline-color: var(--red); }
+[data-theme="light"] .tick input:focus-visible + .box { outline-color: var(--red); }
+
+/* 사이드바 · 상단바: 하드코딩된 어두운 배경을 Chrome 톤으로 */
+[data-theme="light"] .sidebar { background: var(--chrome); border-right: 1px solid var(--chrome-line); }
+[data-theme="light"] .topbar { background: var(--chrome); border-bottom: 1px solid var(--chrome-line); }
+
+/* 사이드바 내비게이션: 흰 글자 → 어두운 글자, 흰 배경 호버를 raise로 구분 */
+[data-theme="light"] .main-nav a:hover,
+[data-theme="light"] .week:hover, [data-theme="light"] .week.on,
+[data-theme="light"] .lesson-nav a:hover,
+[data-theme="light"] .track-nav a:hover, [data-theme="light"] .track-nav a.on {
+  background: var(--raise);
+}
+[data-theme="light"] .main-nav a.active { background: var(--raise); color: var(--acc-ink); }
+[data-theme="light"] .lesson-nav a.on { color: var(--acc-ink); }
+
+/* 흰 글자 호버가 깨지는 곳들을 한 번에 본문 색으로 */
+[data-theme="light"] .icon-btn:hover,
+[data-theme="light"] .btn.text:hover,
+[data-theme="light"] .links a:hover, [data-theme="light"] .related a:hover,
+[data-theme="light"] .prereq a:hover, [data-theme="light"] .src-links a:hover,
+[data-theme="light"] .back:hover,
+[data-theme="light"] .gloss a:hover, [data-theme="light"] .mix a:hover,
+[data-theme="light"] .tip-meta a:hover,
+[data-theme="light"] .stepper a.on b {
+  color: var(--text);
+}
+
+/* 입력 요소: 어두운 입력창 배경 → 흰 서피스 */
+[data-theme="light"] textarea, [data-theme="light"] input[type="text"],
+[data-theme="light"] input[type="number"], [data-theme="light"] input[type="search"],
+[data-theme="light"] input:not([type]), [data-theme="light"] select,
+[data-theme="light"] .search, [data-theme="light"] .tip-form select {
+  background: var(--card); border-color: var(--line2);
+}
+
+/* 키캡 */
+[data-theme="light"] kbd { background: var(--raise); border-color: var(--line2); color: var(--text); }
+
+/* code.path: 밝은 배경 위 밝은 글자 깨짐 */
+[data-theme="light"] code.path { color: var(--text); }
+
+/* 버튼 */
+[data-theme="light"] .btn.primary:hover:not(:disabled) { background: var(--acc-ink); border-color: var(--acc-ink); }
+[data-theme="light"] .btn.ghost { background: var(--card); }
+[data-theme="light"] .btn.danger { color: var(--alert); }
+[data-theme="light"] .btn.danger-bg:not(:disabled) { background: var(--alert); }
+
+/* 카드형 패널: 테두리 대신 그림자 (MintWhite Card 스펙) */
+[data-theme="light"] .panel, [data-theme="light"] .tcard, [data-theme="light"] .thead,
+[data-theme="light"] .hero, [data-theme="light"] .banner,
+[data-theme="light"] .modal, [data-theme="light"] .strip {
+  background: var(--card);
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgba(20, 60, 40, .06), 0 4px 14px rgba(20, 60, 40, .06);
+}
+[data-theme="light"] .thead { border-left: 4px solid var(--tc); }
+[data-theme="light"] .tcard { border-top: 3px solid var(--tc); }
+
+/* 히어로/배너 안 DAW 미리보기는 Cubase 실제 화면을 묘사하므로 테마와 무관하게 어둡게 유지 */
+[data-theme="light"] .daw-top i, [data-theme="light"] .playhead { color: #E60012; background: #E60012; }
+
+/* 비디오 커버 플레이스홀더 그라디언트 */
+[data-theme="light"] .video-cover { background: linear-gradient(135deg, var(--raise), var(--line2)); }
+
+/* 신호 흐름 다이어그램 노드: 어두운 고정 배경 → 밝은 raise */
+[data-theme="light"] .node { background: var(--raise); }
+
+/* "강조 빨강" 텍스트들 → 라이트 테마에서는 진한 민트 잉크로 */
+[data-theme="light"] .tags .tag-hot,
+[data-theme="light"] .video a:hover,
+[data-theme="light"] .course-row.current em,
+[data-theme="light"] .course-row.current .ic {
+  color: var(--acc-ink);
+}
+
+/* 삭제/경고 모달 아이콘: 초록이 아닌 경고색 유지 */
+[data-theme="light"] .modal-ic { background: rgba(212, 73, 59, .14); color: var(--alert); }
+
+/* 완료(초록)와 재개(되돌림) 로그 점이 같은 색이 되지 않도록 구분 */
+[data-theme="light"] .log-dot.reopen { background: var(--alert); }
+
+/* 꿀팁 패널 포인트 테두리/배경 (브랜드색 → 민트 계열) */
+[data-theme="light"] .tip-mini { border-color: rgba(31, 157, 107, .25); }
+[data-theme="light"] .tip-meta a { background: rgba(47, 127, 214, .12); }
+[data-theme="light"] .ctx-chip { border-color: rgba(47, 127, 214, .35); }
+[data-theme="light"] .ctx { border-color: rgba(47, 127, 214, .3); }
+
+/* 토스트: 다크 테마에서는 일부러 밝은 알약이었으나, 민트 배경 위에서는 잉크색 바탕이 맞다 */
+[data-theme="light"] .toast { background: var(--text); color: #fff; }
+[data-theme="light"] .toast button { color: #fff; }
+
+/* 큰 숫자 표시부에 한정해 Poiret One 적용 (MintWhite numeral 규칙) */
+[data-theme="light"] .circle strong, [data-theme="light"] .strip strong,
+[data-theme="light"] .goal strong, [data-theme="light"] .stats strong {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
